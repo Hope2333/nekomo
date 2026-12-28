@@ -1,3 +1,11 @@
+> **nekomo fork notice** — This repository is a fork of
+> [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) at tag `v1.19.36`
+> (commit `d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0`), maintained by Hope2333
+> (`https://github.com/Hope2333/nekomo`). The derivative work as a whole is licensed
+> under GPL-3.0 (see `LICENSE` and `NOTICE`). The annotated tag `baseline-1.19.36`
+> pins the upstream baseline commit; see `docs/UPSTREAM-SYNC.md` for the sync policy
+> and `docs/REPRODUCIBLE.md` for the reproducible build record.
+
 <h1 align="center">
   <img src="Meta.png" alt="Meta Kennel" width="200">
   <br>Meta Kernel<br>

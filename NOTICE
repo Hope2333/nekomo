@@ -1,0 +1,23 @@
+nekomo — NOTICE
+===============
+
+nekomo is a fork of MetaCubeX/mihomo (https://github.com/MetaCubeX/mihomo).
+
+Upstream baseline:
+  tag:    v1.19.36
+  commit: d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0
+
+Upstream project license: GNU General Public License v3.0 (see LICENSE).
+The full upstream git history is retained in this repository.
+
+Modifications:
+  - All modifications to the upstream source are released under the
+    GNU General Public License v3.0. The derivative work as a whole is
+    distributed under GPL-3.0; the corresponding source is this repository.
+  - The annotated tag `baseline-1.19.36` points at the upstream baseline commit.
+  - Changes on top of the baseline are recorded as individual commits
+    (one per feature where possible); see docs/UPSTREAM-SYNC.md.
+
+Fork maintainer: Hope2333 (https://github.com/Hope2333/nekomo).
+
+NO WARRANTY. See LICENSE for the full terms.
