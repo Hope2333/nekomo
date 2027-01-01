@@ -71,22 +71,19 @@ type General struct {
 
 // Inbound config
 type Inbound struct {
-	Port              int            `json:"port"`
-	SocksPort         int            `json:"socks-port"`
-	RedirPort         int            `json:"redir-port"`
-	TProxyPort        int            `json:"tproxy-port"`
-	MixedPort         int            `json:"mixed-port"`
-	TuicServer        LC.TuicServer  `json:"tuic-server"`
-	ShadowSocksConfig string         `json:"ss-config"`
-	VmessConfig       string         `json:"vmess-config"`
-	Authentication    []string       `json:"authentication"`
-	SkipAuthPrefixes  []netip.Prefix `json:"skip-auth-prefixes"`
-	LanAllowedIPs     []netip.Prefix `json:"lan-allowed-ips"`
-	LanDisAllowedIPs  []netip.Prefix `json:"lan-disallowed-ips"`
-	AllowLan          bool           `json:"allow-lan"`
-	BindAddress       string         `json:"bind-address"`
-	InboundTfo        bool           `json:"inbound-tfo"`
-	InboundMPTCP      bool           `json:"inbound-mptcp"`
+	Port             int            `json:"port"`
+	SocksPort        int            `json:"socks-port"`
+	RedirPort        int            `json:"redir-port"`
+	TProxyPort       int            `json:"tproxy-port"`
+	MixedPort        int            `json:"mixed-port"`
+	Authentication   []string       `json:"authentication"`
+	SkipAuthPrefixes []netip.Prefix `json:"skip-auth-prefixes"`
+	LanAllowedIPs    []netip.Prefix `json:"lan-allowed-ips"`
+	LanDisAllowedIPs []netip.Prefix `json:"lan-disallowed-ips"`
+	AllowLan         bool           `json:"allow-lan"`
+	BindAddress      string         `json:"bind-address"`
+	InboundTfo       bool           `json:"inbound-tfo"`
+	InboundMPTCP     bool           `json:"inbound-mptcp"`
 }
 
 // GeoXUrl config
@@ -271,21 +268,6 @@ type RawNTP struct {
 	WriteToSystem bool   `yaml:"write-to-system" json:"write-to-system"`
 }
 
-type RawTuicServer struct {
-	Enable                bool              `yaml:"enable" json:"enable"`
-	Listen                string            `yaml:"listen" json:"listen"`
-	Token                 []string          `yaml:"token" json:"token"`
-	Users                 map[string]string `yaml:"users" json:"users,omitempty"`
-	Certificate           string            `yaml:"certificate" json:"certificate"`
-	PrivateKey            string            `yaml:"private-key" json:"private-key"`
-	CongestionController  string            `yaml:"congestion-controller" json:"congestion-controller,omitempty"`
-	MaxIdleTime           int               `yaml:"max-idle-time" json:"max-idle-time,omitempty"`
-	AuthenticationTimeout int               `yaml:"authentication-timeout" json:"authentication-timeout,omitempty"`
-	ALPN                  []string          `yaml:"alpn" json:"alpn,omitempty"`
-	MaxUdpRelayPacketSize int               `yaml:"max-udp-relay-packet-size" json:"max-udp-relay-packet-size,omitempty"`
-	CWND                  int               `yaml:"cwnd" json:"cwnd,omitempty"`
-}
-
 type RawIPTables struct {
 	Enable           bool     `yaml:"enable" json:"enable"`
 	InboundInterface string   `yaml:"inbound-interface" json:"inbound-interface"`
@@ -347,8 +329,6 @@ type RawConfig struct {
 	RedirPort                     int                     `yaml:"redir-port" json:"redir-port"`
 	TProxyPort                    int                     `yaml:"tproxy-port" json:"tproxy-port"`
 	MixedPort                     int                     `yaml:"mixed-port" json:"mixed-port"`
-	ShadowSocksConfig             string                  `yaml:"ss-config" json:"ss-config"`
-	VmessConfig                   string                  `yaml:"vmess-config" json:"vmess-config"`
 	InboundTfo                    bool                    `yaml:"inbound-tfo" json:"inbound-tfo"`
 	InboundMPTCP                  bool                    `yaml:"inbound-mptcp" json:"inbound-mptcp"`
 	Authentication                []string                `yaml:"authentication" json:"authentication"`
@@ -399,7 +379,6 @@ type RawConfig struct {
 	Hosts         map[string]any            `yaml:"hosts" json:"hosts"`
 	DNS           RawDNS                    `yaml:"dns" json:"dns"`
 	NTP           RawNTP                    `yaml:"ntp" json:"ntp"`
-	TuicServer    RawTuicServer             `yaml:"tuic-server" json:"tuic-server"`
 	IPTables      RawIPTables               `yaml:"iptables" json:"iptables"`
 	Experimental  RawExperimental           `yaml:"experimental" json:"experimental"`
 	Profile       RawProfile                `yaml:"profile" json:"profile"`
@@ -480,19 +459,6 @@ func DefaultRawConfig() *RawConfig {
 			Server:        "time.apple.com",
 			Port:          123,
 			Interval:      30,
-		},
-		TuicServer: RawTuicServer{
-			Enable:                false,
-			Token:                 nil,
-			Users:                 nil,
-			Certificate:           "",
-			PrivateKey:            "",
-			Listen:                "",
-			CongestionController:  "",
-			MaxIdleTime:           15000,
-			AuthenticationTimeout: 1000,
-			ALPN:                  []string{"h3"},
-			MaxUdpRelayPacketSize: 1500,
 		},
 		IPTables: RawIPTables{
 			Enable:           false,
@@ -649,11 +615,6 @@ func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
 	}
 	config.DNS = dnsCfg
 
-	err = parseTuicServer(rawCfg.TuicServer, config.General)
-	if err != nil {
-		return nil, err
-	}
-
 	config.Users = parseAuthentication(rawCfg.Authentication)
 
 	config.Tunnels = rawCfg.Tunnels
@@ -686,20 +647,18 @@ func parseGeneral(cfg *RawConfig) (*General, error) {
 	}
 	return &General{
 		Inbound: Inbound{
-			Port:              cfg.Port,
-			SocksPort:         cfg.SocksPort,
-			RedirPort:         cfg.RedirPort,
-			TProxyPort:        cfg.TProxyPort,
-			MixedPort:         cfg.MixedPort,
-			ShadowSocksConfig: cfg.ShadowSocksConfig,
-			VmessConfig:       cfg.VmessConfig,
-			AllowLan:          cfg.AllowLan,
-			SkipAuthPrefixes:  cfg.SkipAuthPrefixes,
-			LanAllowedIPs:     cfg.LanAllowedIPs,
-			LanDisAllowedIPs:  cfg.LanDisAllowedIPs,
-			BindAddress:       cfg.BindAddress,
-			InboundTfo:        cfg.InboundTfo,
-			InboundMPTCP:      cfg.InboundMPTCP,
+			Port:             cfg.Port,
+			SocksPort:        cfg.SocksPort,
+			RedirPort:        cfg.RedirPort,
+			TProxyPort:       cfg.TProxyPort,
+			MixedPort:        cfg.MixedPort,
+			AllowLan:         cfg.AllowLan,
+			SkipAuthPrefixes: cfg.SkipAuthPrefixes,
+			LanAllowedIPs:    cfg.LanAllowedIPs,
+			LanDisAllowedIPs: cfg.LanDisAllowedIPs,
+			BindAddress:      cfg.BindAddress,
+			InboundTfo:       cfg.InboundTfo,
+			InboundMPTCP:     cfg.InboundMPTCP,
 		},
 		UnifiedDelay: cfg.UnifiedDelay,
 		Mode:         cfg.Mode,
@@ -1604,24 +1563,6 @@ func parseIPV6(rawCfg *RawConfig) {
 	if !rawCfg.IPv6 || !verifyIP6() {
 		rawCfg.DNS.FakeIPRange6 = ""
 	}
-}
-
-func parseTuicServer(rawTuic RawTuicServer, general *General) error {
-	general.TuicServer = LC.TuicServer{
-		Enable:                rawTuic.Enable,
-		Listen:                rawTuic.Listen,
-		Token:                 rawTuic.Token,
-		Users:                 rawTuic.Users,
-		Certificate:           rawTuic.Certificate,
-		PrivateKey:            rawTuic.PrivateKey,
-		CongestionController:  rawTuic.CongestionController,
-		MaxIdleTime:           rawTuic.MaxIdleTime,
-		AuthenticationTimeout: rawTuic.AuthenticationTimeout,
-		ALPN:                  rawTuic.ALPN,
-		MaxUdpRelayPacketSize: rawTuic.MaxUdpRelayPacketSize,
-		CWND:                  rawTuic.CWND,
-	}
-	return nil
 }
 
 func parseSniffer(snifferRaw RawSniffer, ruleProviders map[string]P.RuleProvider) (*sniffer.Config, error) {
