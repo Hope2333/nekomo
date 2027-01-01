@@ -1,5 +1,3 @@
-//go:build !with_gvisor || no_tailscale
-
 package outbound
 
 import "fmt"
@@ -26,5 +24,5 @@ type TailscaleOption struct {
 }
 
 func NewTailscale(option TailscaleOption) (*Tailscale, error) {
-	return nil, fmt.Errorf("tailscale support is disabled by \"no_tailscale\" build tag or not include \"with_gvisor\" build tag")
+	return nil, fmt.Errorf("tailscale support is disabled in this build")
 }
