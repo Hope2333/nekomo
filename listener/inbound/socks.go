@@ -13,14 +13,13 @@ import (
 
 type SocksOption struct {
 	BaseOption
-	Users          AuthUsers     `inbound:"users,omitempty"`
-	UDP            bool          `inbound:"udp,omitempty"`
-	Certificate    string        `inbound:"certificate,omitempty"`
-	PrivateKey     string        `inbound:"private-key,omitempty"`
-	ClientAuthType string        `inbound:"client-auth-type,omitempty"`
-	ClientAuthCert string        `inbound:"client-auth-cert,omitempty"`
-	EchKey         string        `inbound:"ech-key,omitempty"`
-	RealityConfig  RealityConfig `inbound:"reality-config,omitempty"`
+	Users          AuthUsers `inbound:"users,omitempty"`
+	UDP            bool      `inbound:"udp,omitempty"`
+	Certificate    string    `inbound:"certificate,omitempty"`
+	PrivateKey     string    `inbound:"private-key,omitempty"`
+	ClientAuthType string    `inbound:"client-auth-type,omitempty"`
+	ClientAuthCert string    `inbound:"client-auth-cert,omitempty"`
+	EchKey         string    `inbound:"ech-key,omitempty"`
 }
 
 func (o SocksOption) Equal(config C.InboundConfig) bool {
@@ -95,7 +94,6 @@ func (s *Socks) Listen(tunnel C.Tunnel) error {
 			ClientAuthType: s.config.ClientAuthType,
 			ClientAuthCert: s.config.ClientAuthCert,
 			EchKey:         s.config.EchKey,
-			RealityConfig:  s.config.RealityConfig.Build(),
 		}
 		stl, err := socks.NewWithConfig(config, lc, tunnel, s.Additions()...)
 		if err != nil {

@@ -14,14 +14,13 @@ import (
 
 type MixedOption struct {
 	BaseOption
-	Users          AuthUsers     `inbound:"users,omitempty"`
-	UDP            bool          `inbound:"udp,omitempty"`
-	Certificate    string        `inbound:"certificate,omitempty"`
-	PrivateKey     string        `inbound:"private-key,omitempty"`
-	ClientAuthType string        `inbound:"client-auth-type,omitempty"`
-	ClientAuthCert string        `inbound:"client-auth-cert,omitempty"`
-	EchKey         string        `inbound:"ech-key,omitempty"`
-	RealityConfig  RealityConfig `inbound:"reality-config,omitempty"`
+	Users          AuthUsers `inbound:"users,omitempty"`
+	UDP            bool      `inbound:"udp,omitempty"`
+	Certificate    string    `inbound:"certificate,omitempty"`
+	PrivateKey     string    `inbound:"private-key,omitempty"`
+	ClientAuthType string    `inbound:"client-auth-type,omitempty"`
+	ClientAuthCert string    `inbound:"client-auth-cert,omitempty"`
+	EchKey         string    `inbound:"ech-key,omitempty"`
 }
 
 func (o MixedOption) Equal(config C.InboundConfig) bool {
@@ -75,7 +74,6 @@ func (m *Mixed) Listen(tunnel C.Tunnel) error {
 			ClientAuthType: m.config.ClientAuthType,
 			ClientAuthCert: m.config.ClientAuthCert,
 			EchKey:         m.config.EchKey,
-			RealityConfig:  m.config.RealityConfig.Build(),
 		}
 		l, err := mixed.NewWithConfig(config, lc, tunnel, m.Additions()...)
 		if err != nil {
