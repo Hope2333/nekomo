@@ -25,7 +25,6 @@ import (
 	"github.com/metacubex/mihomo/component/profile/cachefile"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/component/resource"
-	"github.com/metacubex/mihomo/component/sniffer"
 	"github.com/metacubex/mihomo/component/trie"
 	"github.com/metacubex/mihomo/component/updater"
 	"github.com/metacubex/mihomo/config"
@@ -99,7 +98,6 @@ func ApplyConfig(cfg *config.Config, force bool) {
 	updateUsers(cfg.Users)
 	updateProxies(cfg.Proxies, cfg.Providers)
 	updateRules(cfg.Rules, cfg.SubRules, cfg.RuleProviders)
-	updateSniffer(cfg.Sniffer)
 	updateHosts(cfg.Hosts)
 	updateGeneral(cfg.General, true)
 	updateDNS(cfg.DNS, cfg.General.IPv6)
@@ -167,7 +165,6 @@ func GetGeneral() *config.General {
 		GeositeMatcher:    geodata.SiteMatcherName(),
 		TCPConcurrent:     dialer.GetTcpConcurrent(),
 		FindProcessMode:   tunnel.FindProcessMode(),
-		Sniffing:          tunnel.IsSniffing(),
 		GlobalUA:          mihomoHttp.UA(),
 		ETagSupport:       resource.ETag(),
 		KeepAliveInterval: int(keepalive.KeepAliveInterval() / time.Second),
@@ -339,21 +336,6 @@ func loadProvider[T P.Provider](providers map[string]T) {
 		}()
 	}
 	wg.Wait()
-}
-
-func updateSniffer(snifferConfig *sniffer.Config) {
-	dispatcher, err := sniffer.NewDispatcher(snifferConfig)
-	if err != nil {
-		log.Warnln("initial sniffer failed, err:%v", err)
-	}
-
-	tunnel.UpdateSniffer(dispatcher)
-
-	if snifferConfig.Enable {
-		log.Infoln("Sniffer is loaded and working")
-	} else {
-		log.Infoln("Sniffer is closed")
-	}
 }
 
 func updateTunnels(tunnels []LC.Tunnel) {

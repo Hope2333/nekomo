@@ -48,7 +48,6 @@ type configSchema struct {
 	Mode             *tunnel.TunnelMode       `json:"mode"`
 	LogLevel         *log.LogLevel            `json:"log-level"`
 	IPv6             *bool                    `json:"ipv6"`
-	Sniffing         *bool                    `json:"sniffing"`
 	TcpConcurrent    *bool                    `json:"tcp-concurrent"`
 	FindProcessMode  *process.FindProcessMode `json:"find-process-mode"`
 	InterfaceName    *string                  `json:"interface-name"`
@@ -94,9 +93,6 @@ func patchConfigs(w http.ResponseWriter, r *http.Request) {
 		listener.SetBindAddress(*general.BindAddress)
 	}
 
-	if general.Sniffing != nil {
-		tunnel.SetSniffing(*general.Sniffing)
-	}
 
 	if general.TcpConcurrent != nil {
 		dialer.SetTcpConcurrent(*general.TcpConcurrent)

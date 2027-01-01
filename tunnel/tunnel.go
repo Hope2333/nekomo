@@ -21,7 +21,6 @@ import (
 	"github.com/metacubex/mihomo/component/proxydialer"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/component/slowdown"
-	"github.com/metacubex/mihomo/component/sniffer"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/constant/features"
 	P "github.com/metacubex/mihomo/constant/provider"
@@ -63,9 +62,6 @@ var (
 	udpTimeout = 60 * time.Second
 
 	findProcessMode = atomic.NewInt32Enum(process.FindProcessStrict)
-
-	snifferDispatcher *sniffer.Dispatcher
-	sniffingEnable    = false
 
 	ruleUpdateCallback = utils.NewCallback[P.RuleProvider]()
 )
@@ -146,18 +142,6 @@ func OnRunning() {
 
 func Status() TunnelStatus {
 	return status.Load()
-}
-
-func SetSniffing(b bool) {
-	if snifferDispatcher.Enable() {
-		configMux.Lock()
-		sniffingEnable = b
-		configMux.Unlock()
-	}
-}
-
-func IsSniffing() bool {
-	return sniffingEnable
 }
 
 // TCPIn return fan-in queue
@@ -245,13 +229,6 @@ func UpdateListeners(newListeners map[string]C.InboundListener) {
 	configMux.Lock()
 	defer configMux.Unlock()
 	listeners = newListeners
-}
-
-func UpdateSniffer(dispatcher *sniffer.Dispatcher) {
-	configMux.Lock()
-	snifferDispatcher = dispatcher
-	sniffingEnable = dispatcher.Enable()
-	configMux.Unlock()
 }
 
 // Mode return current mode
@@ -447,9 +424,6 @@ func handleUDPConn(packet C.PacketAdapter) {
 	key := packet.Key()
 	sender, loaded := natTable.GetOrCreate(key, func() C.PacketSender {
 		sender := newPacketSender()
-		if sniffingEnable && snifferDispatcher.Enable() {
-			return snifferDispatcher.UDPSniff(packet, sender)
-		}
 		return sender
 	})
 	if !loaded {
@@ -530,15 +504,6 @@ func handleTCPConn(connCtx C.ConnContext) {
 	}
 
 	conn := connCtx.Conn()
-	conn.ResetPeeked() // reset before sniffer
-	if sniffingEnable && snifferDispatcher.Enable() {
-		// Try to sniff a domain when `preHandleMetadata` failed, this is usually
-		// caused by a "Fake DNS record missing" error when enhanced-mode is fake-ip.
-		if snifferDispatcher.TCPSniff(conn, metadata) {
-			// we now have a domain name
-			preHandleFailed = false
-		}
-	}
 
 	// If both trials have failed, we can do nothing but give up
 	if preHandleFailed {

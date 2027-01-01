@@ -25,11 +25,9 @@ import (
 	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/process"
 	"github.com/metacubex/mihomo/component/resolver"
-	"github.com/metacubex/mihomo/component/sniffer"
 	"github.com/metacubex/mihomo/component/trie"
 	C "github.com/metacubex/mihomo/constant"
 	P "github.com/metacubex/mihomo/constant/provider"
-	snifferTypes "github.com/metacubex/mihomo/constant/sniffer"
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/listener"
 	LC "github.com/metacubex/mihomo/listener/config"
@@ -61,7 +59,6 @@ type General struct {
 	GeositeMatcher    string                  `json:"geosite-matcher"`
 	TCPConcurrent     bool                    `json:"tcp-concurrent"`
 	FindProcessMode   process.FindProcessMode `json:"find-process-mode"`
-	Sniffing          bool                    `json:"sniffing"`
 	GlobalUA          string                  `json:"global-ua"`
 	ETagSupport       bool                    `json:"etag-support"`
 	KeepAliveIdle     int                     `json:"keep-alive-idle"`
@@ -206,7 +203,6 @@ type Config struct {
 	Providers     map[string]P.ProxyProvider
 	RuleProviders map[string]P.RuleProvider
 	Tunnels       []LC.Tunnel
-	Sniffer       *sniffer.Config
 	TLS           *TLS
 }
 
@@ -294,26 +290,6 @@ type RawGeoXUrl struct {
 	GeoSite string `yaml:"geosite" json:"geosite"`
 }
 
-type RawSniffer struct {
-	Enable          bool     `yaml:"enable" json:"enable"`
-	OverrideDest    bool     `yaml:"override-destination" json:"override-destination"`
-	Sniffing        []string `yaml:"sniffing" json:"sniffing"`
-	ForceDomain     []string `yaml:"force-domain" json:"force-domain"`
-	SkipSrcAddress  []string `yaml:"skip-src-address" json:"skip-src-address"`
-	SkipDstAddress  []string `yaml:"skip-dst-address" json:"skip-dst-address"`
-	SkipDomain      []string `yaml:"skip-domain" json:"skip-domain"`
-	Ports           []string `yaml:"port-whitelist" json:"port-whitelist"`
-	ForceDnsMapping bool     `yaml:"force-dns-mapping" json:"force-dns-mapping"`
-	ParsePureIp     bool     `yaml:"parse-pure-ip" json:"parse-pure-ip"`
-
-	Sniff map[string]RawSniffingConfig `yaml:"sniff" json:"sniff"`
-}
-
-type RawSniffingConfig struct {
-	Ports        []string `yaml:"ports" json:"ports"`
-	OverrideDest *bool    `yaml:"override-destination" json:"override-destination"`
-}
-
 type RawTLS struct {
 	Certificate     string   `yaml:"certificate" json:"certificate"`
 	PrivateKey      string   `yaml:"private-key" json:"private-key"`
@@ -383,7 +359,6 @@ type RawConfig struct {
 	Experimental  RawExperimental           `yaml:"experimental" json:"experimental"`
 	Profile       RawProfile                `yaml:"profile" json:"profile"`
 	GeoXUrl       RawGeoXUrl                `yaml:"geox-url" json:"geox-url"`
-	Sniffer       RawSniffer                `yaml:"sniffer" json:"sniffer"`
 	TLS           RawTLS                    `yaml:"tls" json:"tls"`
 
 	ClashForAndroid RawClashForAndroid `yaml:"clash-for-android" json:"clash-for-android"`
@@ -479,16 +454,6 @@ func DefaultRawConfig() *RawConfig {
 			ASN:     "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb",
 			GeoIp:   "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat",
 			GeoSite: "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat",
-		},
-		Sniffer: RawSniffer{
-			Enable:          false,
-			Sniff:           map[string]RawSniffingConfig{},
-			ForceDomain:     []string{},
-			SkipDomain:      []string{},
-			Ports:           []string{},
-			ForceDnsMapping: true,
-			ParsePureIp:     true,
-			OverrideDest:    true,
 		},
 		ExternalUIURL: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
 		ExternalControllerCors: RawCors{
@@ -627,10 +592,6 @@ func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
 		}
 	}
 
-	config.Sniffer, err = parseSniffer(rawCfg.Sniffer, ruleProviders)
-	if err != nil {
-		return nil, err
-	}
 
 	elapsedTime := time.Since(startTime) / time.Millisecond                     // duration in ms
 	log.Infoln("Initial configuration complete, total time: %dms", elapsedTime) //Segment finished in xxm
@@ -1563,143 +1524,6 @@ func parseIPV6(rawCfg *RawConfig) {
 	if !rawCfg.IPv6 || !verifyIP6() {
 		rawCfg.DNS.FakeIPRange6 = ""
 	}
-}
-
-func parseSniffer(snifferRaw RawSniffer, ruleProviders map[string]P.RuleProvider) (*sniffer.Config, error) {
-	snifferConfig := &sniffer.Config{
-		Enable:          snifferRaw.Enable,
-		ForceDnsMapping: snifferRaw.ForceDnsMapping,
-		ParsePureIp:     snifferRaw.ParsePureIp,
-	}
-	loadSniffer := make(map[snifferTypes.Type]sniffer.SnifferConfig)
-
-	if len(snifferRaw.Sniff) != 0 {
-		for sniffType, sniffConfig := range snifferRaw.Sniff {
-			find := false
-			ports, err := utils.NewUnsignedRangesFromList[uint16](sniffConfig.Ports)
-			if err != nil {
-				return nil, err
-			}
-			overrideDest := snifferRaw.OverrideDest
-			if sniffConfig.OverrideDest != nil {
-				overrideDest = *sniffConfig.OverrideDest
-			}
-			for _, snifferType := range snifferTypes.List {
-				if snifferType.String() == strings.ToUpper(sniffType) {
-					find = true
-					loadSniffer[snifferType] = sniffer.SnifferConfig{
-						Ports:        ports,
-						OverrideDest: overrideDest,
-					}
-				}
-			}
-
-			if !find {
-				return nil, fmt.Errorf("not find the sniffer[%s]", sniffType)
-			}
-		}
-	} else {
-		if snifferConfig.Enable && len(snifferRaw.Sniffing) != 0 {
-			// Deprecated: Use Sniff instead
-			log.Warnln("Deprecated: Use Sniff instead")
-		}
-		globalPorts, err := utils.NewUnsignedRangesFromList[uint16](snifferRaw.Ports)
-		if err != nil {
-			return nil, err
-		}
-
-		for _, snifferName := range snifferRaw.Sniffing {
-			find := false
-			for _, snifferType := range snifferTypes.List {
-				if snifferType.String() == strings.ToUpper(snifferName) {
-					find = true
-					loadSniffer[snifferType] = sniffer.SnifferConfig{
-						Ports:        globalPorts,
-						OverrideDest: snifferRaw.OverrideDest,
-					}
-				}
-			}
-
-			if !find {
-				return nil, fmt.Errorf("not find the sniffer[%s]", snifferName)
-			}
-		}
-	}
-
-	snifferConfig.Sniffers = loadSniffer
-
-	forceDomain, err := parseDomain(snifferRaw.ForceDomain, nil, "sniffer.force-domain", ruleProviders)
-	if err != nil {
-		return nil, err
-	}
-	snifferConfig.ForceDomain = forceDomain
-
-	skipSrcAddress, err := parseIPCIDR(snifferRaw.SkipSrcAddress, nil, "sniffer.skip-src-address", ruleProviders)
-	if err != nil {
-		return nil, fmt.Errorf("error in skip-src-address, error:%w", err)
-	}
-	snifferConfig.SkipSrcAddress = skipSrcAddress
-
-	skipDstAddress, err := parseIPCIDR(snifferRaw.SkipDstAddress, nil, "sniffer.skip-dst-address", ruleProviders)
-	if err != nil {
-		return nil, fmt.Errorf("error in skip-dst-address, error:%w", err)
-	}
-	snifferConfig.SkipDstAddress = skipDstAddress
-
-	skipDomain, err := parseDomain(snifferRaw.SkipDomain, nil, "sniffer.skip-domain", ruleProviders)
-	if err != nil {
-		return nil, err
-	}
-	snifferConfig.SkipDomain = skipDomain
-
-	return snifferConfig, nil
-}
-
-func parseIPCIDR(addresses []string, cidrSet *cidr.IpCidrSet, adapterName string, ruleProviders map[string]P.RuleProvider) (matchers []C.IpMatcher, err error) {
-	var matcher C.IpMatcher
-	for _, ipcidr := range addresses {
-		ipcidrLower := strings.ToLower(ipcidr)
-		if strings.HasPrefix(ipcidrLower, "geoip:") {
-			subkeys := strings.Split(ipcidr, ":")
-			subkeys = subkeys[1:]
-			subkeys = strings.Split(subkeys[0], ",")
-			for _, country := range subkeys {
-				matcher, err = RC.NewGEOIP(country, adapterName, false, false)
-				if err != nil {
-					return nil, err
-				}
-				matchers = append(matchers, matcher)
-			}
-		} else if strings.HasPrefix(ipcidrLower, "rule-set:") {
-			subkeys := strings.Split(ipcidr, ":")
-			subkeys = subkeys[1:]
-			subkeys = strings.Split(subkeys[0], ",")
-			for _, domainSetName := range subkeys {
-				matcher, err = parseIPRuleSet(domainSetName, adapterName, ruleProviders)
-				if err != nil {
-					return nil, err
-				}
-				matchers = append(matchers, matcher)
-			}
-		} else {
-			if cidrSet == nil {
-				cidrSet = cidr.NewIpCidrSet()
-			}
-			err = cidrSet.AddIpCidrForString(ipcidr)
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
-	if !cidrSet.IsEmpty() {
-		err = cidrSet.Merge()
-		if err != nil {
-			return nil, err
-		}
-		matcher = cidrSet
-		matchers = append(matchers, matcher)
-	}
-	return
 }
 
 func parseDomain(domains []string, domainSetBuilder *trie.DomainSetBuilder, adapterName string, ruleProviders map[string]P.RuleProvider) (matchers []C.DomainMatcher, err error) {
