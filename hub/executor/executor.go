@@ -97,7 +97,7 @@ func ApplyConfig(cfg *config.Config, force bool) {
 	updateExperimental(cfg.Experimental)
 	updateUsers(cfg.Users)
 	updateProxies(cfg.Proxies, cfg.Providers)
-	updateRules(cfg.Rules, cfg.SubRules, cfg.RuleProviders)
+	updateRules(cfg.Rules, cfg.SubRules)
 	updateHosts(cfg.Hosts)
 	updateGeneral(cfg.General, true)
 	updateDNS(cfg.DNS, cfg.General.IPv6)
@@ -111,7 +111,6 @@ func ApplyConfig(cfg *config.Config, force bool) {
 	initInnerTcp()
 	loadProvider(cfg.Providers)
 	updateProfile(cfg)
-	loadProvider(cfg.RuleProviders)
 	runtime.GC()
 	tunnel.OnRunning()
 	updateUpdater(cfg)
@@ -297,8 +296,8 @@ func updateProxies(proxies map[string]C.Proxy, providers map[string]P.ProxyProvi
 	tunnel.UpdateProxies(proxies, providers)
 }
 
-func updateRules(rules []C.Rule, subRules map[string][]C.Rule, ruleProviders map[string]P.RuleProvider) {
-	tunnel.UpdateRules(rules, subRules, ruleProviders)
+func updateRules(rules []C.Rule, subRules map[string][]C.Rule) {
+	tunnel.UpdateRules(rules, subRules)
 }
 
 func loadProvider[T P.Provider](providers map[string]T) {

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/constant"
@@ -86,102 +85,6 @@ type ProxyProvider interface {
 	HealthCheckURL() string
 }
 
-// RuleProvider interface
-type RuleProvider interface {
-	Provider
-	Behavior() RuleBehavior
-	Count() int
-	Match(metadata *constant.Metadata, helper constant.RuleMatchHelper) bool
-	Strategy() any
-}
-
-// Rule Behavior
-const (
-	Domain RuleBehavior = iota
-	IPCIDR
-	Classical
-)
-
-// RuleBehavior defined
-type RuleBehavior int
-
-func (rt RuleBehavior) String() string {
-	switch rt {
-	case Domain:
-		return "Domain"
-	case IPCIDR:
-		return "IPCIDR"
-	case Classical:
-		return "Classical"
-	default:
-		return "Unknown"
-	}
-}
-
-func (rt RuleBehavior) Byte() byte {
-	switch rt {
-	case Domain:
-		return 0
-	case IPCIDR:
-		return 1
-	case Classical:
-		return 2
-	default:
-		return 255
-	}
-}
-
-func ParseBehavior(s string) (behavior RuleBehavior, err error) {
-	switch s {
-	case "domain":
-		behavior = Domain
-	case "ipcidr":
-		behavior = IPCIDR
-	case "classical":
-		behavior = Classical
-	default:
-		err = fmt.Errorf("unsupported behavior type: %s", s)
-	}
-	return
-}
-
-const (
-	YamlRule RuleFormat = iota
-	TextRule
-	MrsRule
-)
-
-type RuleFormat int
-
-func (rf RuleFormat) String() string {
-	switch rf {
-	case YamlRule:
-		return "YamlRule"
-	case TextRule:
-		return "TextRule"
-	case MrsRule:
-		return "MrsRule"
-	default:
-		return "Unknown"
-	}
-}
-
-func ParseRuleFormat(s string) (format RuleFormat, err error) {
-	switch s {
-	case "", "yaml":
-		format = YamlRule
-	case "text":
-		format = TextRule
-	case "mrs":
-		format = MrsRule
-	default:
-		err = fmt.Errorf("unsupported format type: %s", s)
-	}
-	return
-}
-
 type Tunnel interface {
 	Providers() map[string]ProxyProvider
-	RuleProviders() map[string]RuleProvider
-	RuleUpdateCallback() *utils.Callback[RuleProvider]
 }

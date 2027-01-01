@@ -46,7 +46,6 @@ var (
 	subRules      map[string][]C.Rule
 	proxies       = make(map[string]C.Proxy)
 	providers     map[string]P.ProxyProvider
-	ruleProviders map[string]P.RuleProvider
 	configMux     sync.RWMutex
 
 	// for compatibility, lazy init
@@ -62,8 +61,6 @@ var (
 	udpTimeout = 60 * time.Second
 
 	findProcessMode = atomic.NewInt32Enum(process.FindProcessStrict)
-
-	ruleUpdateCallback = utils.NewCallback[P.RuleProvider]()
 )
 
 type tunnel struct{}
@@ -118,14 +115,6 @@ func (t tunnel) Proxies() map[string]C.Proxy {
 
 func (t tunnel) Providers() map[string]P.ProxyProvider {
 	return providers
-}
-
-func (t tunnel) RuleProviders() map[string]P.RuleProvider {
-	return ruleProviders
-}
-
-func (t tunnel) RuleUpdateCallback() *utils.Callback[P.RuleProvider] {
-	return ruleUpdateCallback
 }
 
 func OnSuspend() {
@@ -187,13 +176,11 @@ func Listeners() map[string]C.InboundListener {
 }
 
 // UpdateRules handle update rules
-func UpdateRules(newRules []C.Rule, newSubRule map[string][]C.Rule, newRuleProviders map[string]P.RuleProvider) (oldRules []C.Rule, oldSubRule map[string][]C.Rule, oldRuleProviders map[string]P.RuleProvider) {
+func UpdateRules(newRules []C.Rule, newSubRule map[string][]C.Rule) (oldRules []C.Rule, oldSubRule map[string][]C.Rule) {
 	configMux.Lock()
 	oldRules = rules
 	oldSubRule = subRules
-	oldRuleProviders = ruleProviders
 	rules = newRules
-	ruleProviders = newRuleProviders
 	subRules = newSubRule
 	configMux.Unlock()
 	return
@@ -207,11 +194,6 @@ func Proxies() map[string]C.Proxy {
 // Providers return all compatible providers
 func Providers() map[string]P.ProxyProvider {
 	return providers
-}
-
-// RuleProviders return all loaded rule providers
-func RuleProviders() map[string]P.RuleProvider {
-	return ruleProviders
 }
 
 // UpdateProxies handle update proxies

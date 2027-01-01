@@ -6,7 +6,6 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 	RC "github.com/metacubex/mihomo/rules/common"
 	"github.com/metacubex/mihomo/rules/logic"
-	RP "github.com/metacubex/mihomo/rules/provider"
 )
 
 func ParseRule(tp, payload, target string, params []string, subRules map[string][]C.Rule) (parsed C.Rule, parseErr error) {
@@ -25,18 +24,6 @@ func ParseRule(tp, payload, target string, params []string, subRules map[string]
 		parsed, parseErr = RC.NewDomainRegex(payload, target)
 	case "DOMAIN-WILDCARD":
 		parsed, parseErr = RC.NewDomainWildcard(payload, target)
-	case "GEOSITE":
-		parsed, parseErr = RC.NewGEOSITE(payload, target)
-	case "GEOIP":
-		isSrc, noResolve := RC.ParseParams(params)
-		parsed, parseErr = RC.NewGEOIP(payload, target, isSrc, noResolve)
-	case "SRC-GEOIP":
-		parsed, parseErr = RC.NewGEOIP(payload, target, true, true)
-	case "IP-ASN":
-		isSrc, noResolve := RC.ParseParams(params)
-		parsed, parseErr = RC.NewIPASN(payload, target, isSrc, noResolve)
-	case "SRC-IP-ASN":
-		parsed, parseErr = RC.NewIPASN(payload, target, true, true)
 	case "IP-CIDR", "IP-CIDR6":
 		isSrc, noResolve := RC.ParseParams(params)
 		parsed, parseErr = RC.NewIPCIDR(payload, target, RC.WithIPCIDRSourceIP(isSrc), RC.WithIPCIDRNoResolve(noResolve))
@@ -87,9 +74,6 @@ func ParseRule(tp, payload, target string, params []string, subRules map[string]
 		parsed, parseErr = logic.NewOR(payload, target, ParseRule)
 	case "NOT":
 		parsed, parseErr = logic.NewNOT(payload, target, ParseRule)
-	case "RULE-SET":
-		isSrc, noResolve := RC.ParseParams(params)
-		parsed, parseErr = RP.NewRuleSet(payload, target, isSrc, noResolve)
 	case "MATCH":
 		parsed = RC.NewMatch(target)
 		parseErr = nil

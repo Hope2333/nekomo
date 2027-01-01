@@ -26,7 +26,6 @@ import (
 	"github.com/metacubex/mihomo/hub"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/log"
-	"github.com/metacubex/mihomo/rules/provider"
 
 	yq "github.com/metacubex/yq/cmd"
 	"go.uber.org/automaxprocs/maxprocs"
@@ -98,11 +97,6 @@ func main() {
 	}
 
 	_, _ = maxprocs.Set(maxprocs.Logger(func(string, ...any) {}))
-
-	if len(os.Args) > 1 && os.Args[1] == "convert-ruleset" {
-		provider.ConvertMain(os.Args[2:])
-		return
-	}
 
 	if len(os.Args) > 1 && os.Args[1] == "generate" {
 		generator.Main(os.Args[2:])
