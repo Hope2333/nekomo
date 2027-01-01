@@ -15,7 +15,6 @@ import (
 	"github.com/metacubex/mihomo/listener/redir"
 	embedSS "github.com/metacubex/mihomo/listener/shadowsocks"
 	"github.com/metacubex/mihomo/listener/sing_shadowsocks"
-	"github.com/metacubex/mihomo/listener/sing_tun"
 	"github.com/metacubex/mihomo/listener/sing_vmess"
 	"github.com/metacubex/mihomo/listener/socks"
 	"github.com/metacubex/mihomo/listener/tproxy"
@@ -42,7 +41,6 @@ var (
 	tunnelTCPListeners  = map[string]*LT.Listener{}
 	tunnelUDPListeners  = map[string]*LT.PacketConn{}
 	inboundListeners    = map[string]C.InboundListener{}
-	tunLister           *sing_tun.Listener
 	shadowSocksListener C.MultiAddrListener
 	vmessListener       *sing_vmess.Listener
 	tuicListener        *tuic.Listener
@@ -55,12 +53,10 @@ var (
 	mixedMux   sync.Mutex
 	tunnelMux  sync.Mutex
 	inboundMux sync.Mutex
-	tunMux     sync.Mutex
 	ssMux      sync.Mutex
 	vmessMux   sync.Mutex
 	tuicMux    sync.Mutex
 
-	LastTunConf  LC.Tun
 	LastTuicConf LC.TuicServer
 )
 
@@ -72,13 +68,6 @@ type Ports struct {
 	MixedPort         int    `json:"mixed-port"`
 	ShadowSocksConfig string `json:"ss-config"`
 	VmessConfig       string `json:"vmess-config"`
-}
-
-func GetTunConf() LC.Tun {
-	if tunLister == nil {
-		return LastTunConf
-	}
-	return tunLister.Config()
 }
 
 func GetTuicConf() LC.TuicServer {
@@ -495,45 +484,6 @@ func ReCreateMixed(port int, tunnel C.Tunnel) {
 	log.Infoln("Mixed(http+socks) proxy listening at: %s", mixedListener.Address())
 }
 
-func ReCreateTun(tunConf LC.Tun, tunnel C.Tunnel) {
-	tunConf.Sort()
-
-	tunMux.Lock()
-	defer func() {
-		LastTunConf = tunConf
-		tunMux.Unlock()
-	}()
-
-	var err error
-	defer func() {
-		if err != nil {
-			log.Errorln("Start TUN listening error: %s", err.Error())
-			tunConf.Enable = false
-		}
-	}()
-
-	if tunConf.Equal(LastTunConf) {
-		if tunLister != nil { // some default value in dialer maybe changed when config reload, reset at here
-			tunLister.OnReload()
-		}
-		return
-	}
-
-	closeTunListener()
-
-	if !tunConf.Enable {
-		return
-	}
-
-	lister, err := sing_tun.New(tunConf, tunnel)
-	if err != nil {
-		return
-	}
-	tunLister = lister
-
-	log.Infoln("[TUN] Tun adapter listening at: %s", tunLister.Address())
-}
-
 func PatchTunnel(tunnels []LC.Tunnel, tunnel C.Tunnel) {
 	tunnelMux.Lock()
 	defer tunnelMux.Unlock()
@@ -717,13 +667,5 @@ func genAddr(host string, port int, allowLan bool) string {
 	return fmt.Sprintf("127.0.0.1:%d", port)
 }
 
-func closeTunListener() {
-	if tunLister != nil {
-		tunLister.Close()
-		tunLister = nil
-	}
-}
-
 func Cleanup() {
-	closeTunListener()
 }
